@@ -21,7 +21,7 @@ class AstPrinter(ExprVisitor[str]):
 
     def _parenthesize(self, name: str, *exprs: Expr) -> str:
         parts = " ".join(e.accept(self) for e in exprs)
-        return f"{name} {parts}"
+        return f"({name} {parts})"
 
 
 if __name__ == "__main__":

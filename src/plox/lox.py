@@ -6,18 +6,22 @@ from .token import Token
 from .token_type import TokenType
 from .scanner import Scanner
 from .parser import Parser
-from .ast_printer import AstPrinter
+from .interpreter import Interpreter
+from .runtime_error import RunTimeError
 
 
 class Lox:
     def __init__(self) -> None:
         self.had_error = False
+        self.had_runtime_error = False
 
     def run_file(self, path: str) -> None:
         source: str = Path(path).read_text(encoding="utf-8")
         self.run(source)
         if self.had_error:
             sys.exit(65)
+        if self.had_runtime_error:
+            sys.exit(70)
 
     def run_prompt(self) -> None:
         while True:
@@ -40,7 +44,8 @@ class Lox:
         if self.had_error:
             return
 
-        print(AstPrinter().print(expr))
+        interpreter = Interpreter(self)
+        interpreter.interpret(expr)
 
     @singledispatchmethod
     def error(self, where: object, message: str) -> None:
@@ -56,6 +61,10 @@ class Lox:
             self.report(token.line, " at end", message)
         else:
             self.report(token.line, f" at '{token.lexeme}'", message)
+
+    def runtimeerror(self, error: RunTimeError):
+        print(f"{error} \n [line {error.token.line}]", file=sys.stderr)
+        self.had_runtime_error = True
 
     def report(self, line: int, where: str, message: str):
         print(f"[line {line}] Error{where}: {message}", file=sys.stderr)

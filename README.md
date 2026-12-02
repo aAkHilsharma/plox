@@ -11,7 +11,7 @@ This is a work in progress.
 | Scanner (source → tokens) | ✅ Done, including nested `/* */` block comments |
 | AST nodes + visitor | ✅ Done for expressions |
 | AST printer (debug output) | ✅ Done |
-| Expression parser | 🚧 Written, still being debugged |
+| Expression parser | ✅ Done |
 | Evaluating expressions | ⏳ Not started |
 | Statements, variables, scope | ⏳ Not started |
 | Control flow, functions, closures | ⏳ Not started |
