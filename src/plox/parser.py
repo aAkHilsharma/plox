@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from .expr import Expr, Binary, Unary, Literal, Grouping
 from .token import Token
 from .token_type import TokenType
+from .stmt import Stmt
 
 if TYPE_CHECKING:
     from .lox import Lox
@@ -17,9 +18,12 @@ class Parser:
         self.lox = lox
         self.current = 0
 
-    def parse(self) -> Expr:
+    def parse(self) -> list[Stmt]:
         try:
-            return self.expression()
+            statements = list()
+            while not self.is_at_end:
+                statements.append(self.statement())
+            return statements
         except ParseError:
             return None
 

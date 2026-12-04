@@ -14,13 +14,13 @@ class ExprVisitor(ABC, Generic[R]):
     def visit_binary_expression(self, expr: Binary) -> R: ...
 
     @abstractmethod
-    def visit_unary_expression(self, expr: Unary) -> R: ...
-
-    @abstractmethod
     def visit_grouping_expression(self, expr: Grouping) -> R: ...
 
     @abstractmethod
     def visit_literal_expression(self, expr: Literal) -> R: ...
+
+    @abstractmethod
+    def visit_unary_expression(self, expr: Unary) -> R: ...
 
 
 class Expr(ABC):
