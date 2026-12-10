@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Generic, TypeVar
 
+from .token import Token
 from .expr import Expr
 
 R = TypeVar("R")
@@ -11,15 +12,29 @@ R = TypeVar("R")
 
 class StmtVisitor(ABC, Generic[R]):
     @abstractmethod
+    def visit_block_statement(self, stmt: Block) -> R: ...
+
+    @abstractmethod
     def visit_expression_statement(self, stmt: Expression) -> R: ...
 
     @abstractmethod
     def visit_print_statement(self, stmt: Print) -> R: ...
 
+    @abstractmethod
+    def visit_var_statement(self, stmt: Var) -> R: ...
+
 
 class Stmt(ABC):
     @abstractmethod
     def accept(self, visitor: StmtVisitor[R]) -> R: ...
+
+
+@dataclass(frozen=True)
+class Block(Stmt):
+    statements: list[Stmt]
+
+    def accept(self, visitor: StmtVisitor[R]) -> R:
+        return visitor.visit_block_statement(self)
 
 
 @dataclass(frozen=True)
@@ -36,3 +51,12 @@ class Print(Stmt):
 
     def accept(self, visitor: StmtVisitor[R]) -> R:
         return visitor.visit_print_statement(self)
+
+
+@dataclass(frozen=True)
+class Var(Stmt):
+    name: Token
+    initializer: Expr
+
+    def accept(self, visitor: StmtVisitor[R]) -> R:
+        return visitor.visit_var_statement(self)

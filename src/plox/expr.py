@@ -11,6 +11,9 @@ R = TypeVar("R")
 
 class ExprVisitor(ABC, Generic[R]):
     @abstractmethod
+    def visit_assign_expression(self, expr: Assign) -> R: ...
+
+    @abstractmethod
     def visit_binary_expression(self, expr: Binary) -> R: ...
 
     @abstractmethod
@@ -22,10 +25,22 @@ class ExprVisitor(ABC, Generic[R]):
     @abstractmethod
     def visit_unary_expression(self, expr: Unary) -> R: ...
 
+    @abstractmethod
+    def visit_variable_expression(self, expr: Variable) -> R: ...
+
 
 class Expr(ABC):
     @abstractmethod
     def accept(self, visitor: ExprVisitor[R]) -> R: ...
+
+
+@dataclass(frozen=True)
+class Assign(Expr):
+    name: Token
+    value: Expr
+
+    def accept(self, visitor: ExprVisitor[R]) -> R:
+        return visitor.visit_assign_expression(self)
 
 
 @dataclass(frozen=True)
@@ -61,3 +76,11 @@ class Unary(Expr):
 
     def accept(self, visitor: ExprVisitor[R]) -> R:
         return visitor.visit_unary_expression(self)
+
+
+@dataclass(frozen=True)
+class Variable(Expr):
+    name: Token
+
+    def accept(self, visitor: ExprVisitor[R]) -> R:
+        return visitor.visit_variable_expression(self)

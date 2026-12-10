@@ -1,2 +1,6 @@
+import sys
+from .lox import Lox
+
+
 def main() -> None:
-    print("Hello from plox!")
+    Lox().main(sys.argv[1:])

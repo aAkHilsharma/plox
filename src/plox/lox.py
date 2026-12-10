@@ -12,6 +12,7 @@ from .runtime_error import RunTimeError
 
 class Lox:
     def __init__(self) -> None:
+        self.interpreter = Interpreter(self)
         self.had_error = False
         self.had_runtime_error = False
 
@@ -38,14 +39,13 @@ class Lox:
         tokens = scanner.scanTokens()
 
         parser = Parser(tokens, self)
-        expr = parser.parse()
+        statements = parser.parse()
 
         # Stop if there was a syntax error
         if self.had_error:
             return
 
-        interpreter = Interpreter(self)
-        interpreter.interpret(expr)
+        self.interpreter.interpret(statements)
 
     @singledispatchmethod
     def error(self, where: object, message: str) -> None:
@@ -63,7 +63,7 @@ class Lox:
             self.report(token.line, f" at '{token.lexeme}'", message)
 
     def runtimeerror(self, error: RunTimeError):
-        print(f"{error} \n [line {error.token.line}]", file=sys.stderr)
+        print(f"{error}\n[line {error.token.line}]", file=sys.stderr)
         self.had_runtime_error = True
 
     def report(self, line: int, where: str, message: str):

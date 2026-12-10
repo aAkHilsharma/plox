@@ -22,17 +22,29 @@ def main() -> None:
         sys.exit(64)
     output_dir = Path(sys.argv[1])
 
-    define_ast(output_dir, "Expr", [
-        "Binary   : Expr left, Token operator, Expr right",
-        "Grouping : Expr expression",
-        "Literal  : Object value",
-        "Unary    : Token operator, Expr right",
-    ])
+    define_ast(
+        output_dir,
+        "Expr",
+        [
+            "Assign   : Token name, Expr value",
+            "Binary   : Expr left, Token operator, Expr right",
+            "Grouping : Expr expression",
+            "Literal  : Object value",
+            "Unary    : Token operator, Expr right",
+            "Variable : Token name",
+        ],
+    )
 
-    define_ast(output_dir, "Stmt", [
-        "Expression : Expr expression",
-        "Print      : Expr expression",
-    ])
+    define_ast(
+        output_dir,
+        "Stmt",
+        [
+            "Block      : list[Stmt] statements",
+            "Expression : Expr expression",
+            "Print      : Expr expression",
+            "Var        : Token name, Expr initializer",
+        ],
+    )
 
 
 def parse_types(types: list[str]) -> list[tuple[str, list[tuple[str, str]]]]:
@@ -60,8 +72,11 @@ def define_ast(output_dir: Path, base_name: str, types: list[str]) -> None:
     w("")
     w("from abc import ABC, abstractmethod")
     w("from dataclasses import dataclass")
-    w("from typing import Any, Generic, TypeVar" if "Any" in used_types
-      else "from typing import Generic, TypeVar")
+    w(
+        "from typing import Any, Generic, TypeVar"
+        if "Any" in used_types
+        else "from typing import Generic, TypeVar"
+    )
     w("")
     if "Token" in used_types:
         w("from .token import Token")
@@ -98,8 +113,10 @@ def define_visitor(w, base_name: str, parsed) -> None:
         if i:
             w("")
         w("    @abstractmethod")
-        w(f"    def visit_{class_name.lower()}_{suffix}"
-          f"(self, {base_name.lower()}: {class_name}) -> R: ...")
+        w(
+            f"    def visit_{class_name.lower()}_{suffix}"
+            f"(self, {base_name.lower()}: {class_name}) -> R: ..."
+        )
 
 
 def define_type(w, base_name: str, class_name: str, fields) -> None:

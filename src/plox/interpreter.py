@@ -1,7 +1,9 @@
 from .token import Token
 from .token_type import TokenType
-from .expr import Binary, Unary, Literal, Grouping, Expr, ExprVisitor
+from .expr import Binary, Unary, Literal, Grouping, Expr, ExprVisitor, Variable, Assign
 from .runtime_error import RunTimeError
+from .stmt import Stmt, StmtVisitor
+from .environment import Environment
 
 from typing import TYPE_CHECKING
 
@@ -9,16 +11,30 @@ if TYPE_CHECKING:
     from .lox import Lox
 
 
-class Interpreter(ExprVisitor[object]):
+class Interpreter(ExprVisitor[object], StmtVisitor[object]):
     def __init__(self, lox: "Lox"):
         self.lox = lox
+        self.environment = Environment()
 
-    def interpret(self, expr: Expr) -> None:
+    def interpret(self, statements: list[Stmt]) -> None:
         try:
-            value = self.evaluate(expr)
-            print(self.stringify(value))
+            for stmt in statements:
+                self.execute(stmt)
         except RunTimeError as error:
             self.lox.runtimeerror(error)
+
+    def execute_block(self, statements: list[Stmt], environment: Environment) -> None:
+        previous = self.environment
+        try:
+            self.environment = environment
+            for statement in statements:
+                self.execute(statement)
+        finally:
+            self.environment = previous
+
+    def visit_block_statement(self, stmt: Stmt) -> None:
+        self.execute_block(stmt.statements, Environment(self.environment))
+        return None
 
     def visit_literal_expression(self, expr: Literal) -> object:
         return expr.value
@@ -118,3 +134,30 @@ class Interpreter(ExprVisitor[object]):
 
     def evaluate(self, expr: Expr) -> object:
         return expr.accept(self)
+
+    def execute(self, stmt: Stmt) -> None:
+        stmt.accept(self)
+
+    def visit_print_statement(self, stmt: Stmt) -> None:
+        value = self.evaluate(stmt.expression)
+        print(self.stringify(value))
+        return None
+
+    def visit_var_statement(self, stmt: Stmt) -> None:
+        value = None
+        if stmt.initializer is not None:
+            value = self.evaluate(stmt.initializer)
+        self.environment.define(stmt.name.lexeme, value)
+        return None
+
+    def visit_assign_expression(self, expr: Assign) -> object:
+        value = self.evaluate(expr.value)
+        self.environment.assign(expr.name, value)
+        return value
+
+    def visit_variable_expression(self, expr: Variable) -> object:
+        return self.environment.get(expr.name)
+
+    def visit_expression_statement(self, stmt: Stmt) -> None:
+        self.evaluate(stmt.expression)
+        return None
