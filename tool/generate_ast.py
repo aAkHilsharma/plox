@@ -42,10 +42,9 @@ def main() -> None:
         [
             "Block      : list[Stmt] statements",
             "Expression : Expr expression",
-            "If         : Expr condition, Stmt then_branch," +
-                        " Stmt else_branch",
+            "If         : Expr condition, Stmt then_branch, Stmt | None else_branch",
             "Print      : Expr expression",
-            "Var        : Token name, Expr initializer",
+            "Var        : Token name, Expr | None initializer",
             "While      : Expr condition, Stmt body",
         ],
     )
@@ -58,7 +57,7 @@ def parse_types(types: list[str]) -> list[tuple[str, list[tuple[str, str]]]]:
         class_name, field_list = (s.strip() for s in t.split(":", 1))
         fields = []
         for field in field_list.split(","):
-            java_type, name = field.strip().split()
+            java_type, name = field.strip().rsplit(maxsplit=1)
             fields.append((TYPE_MAP.get(java_type, java_type), name))
         result.append((class_name, fields))
     return result
