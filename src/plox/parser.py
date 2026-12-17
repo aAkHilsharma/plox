@@ -1,9 +1,9 @@
 from typing import TYPE_CHECKING
 
-from .expr import Expr, Binary, Unary, Literal, Grouping, Variable, Assign
+from .expr import Expr, Binary, Unary, Literal, Grouping, Variable, Assign, Logical
 from .token import Token
 from .token_type import TokenType
-from .stmt import Stmt, Var, Block, Print, Expression
+from .stmt import Stmt, Var, Block, Print, Expression, If, While
 
 if TYPE_CHECKING:
     from .lox import Lox
@@ -19,18 +19,17 @@ class Parser:
         self.current = 0
 
     def parse(self) -> list[Stmt]:
-        try:
-            statements = list()
-            while not self.is_at_end():
-                statements.append(self.declaration())
-            return statements
-        except ParseError:
-            return None
+        statements: list[Stmt] = []
+        while not self.is_at_end():
+            statement = self.declaration()
+            if statement is not None:
+                statements.append(statement)
+        return statements
 
     def expression(self) -> Expr:
         return self.assignment()
 
-    def declaration(self):
+    def declaration(self) -> Stmt | None:
         try:
             if self.match(TokenType.VAR):
                 return self.var_declaration()
@@ -40,18 +39,72 @@ class Parser:
             return None
 
     def statement(self) -> Stmt:
+        if self.match(TokenType.FOR):
+            return self.for_statement()
+        if self.match(TokenType.IF):
+            return self.if_statement()
         if self.match(TokenType.PRINT):
             return self.print_statement()
+        if self.match(TokenType.WHILE):
+            return self.while_statement()
         if self.match(TokenType.LEFT_BRACE):
             return Block(self.block())
         return self.expression_statement()
 
-    def print_statement(self) -> Stmt:
+    def for_statement(self) -> Stmt:
+        self.consume(TokenType.LEFT_PAREN, "Expect '(' after 'for'.")
+
+        initializer: Stmt | None
+        if self.match(TokenType.SEMICOLON):
+            initializer = None
+        elif self.match(TokenType.VAR):
+            initializer = self.var_declaration()
+        else:
+            initializer = self.expression_statement()
+
+        condition = None
+        if not self.check(TokenType.SEMICOLON):
+            condition = self.expression()
+
+        self.consume(TokenType.SEMICOLON, "Expect ';' after loop condition.")
+
+        increment = None
+        if not self.check(TokenType.RIGHT_PAREN):
+            increment = self.expression()
+
+        self.consume(TokenType.RIGHT_PAREN, "Expect ')' after for clauses.")
+        body = self.statement()
+
+        if increment is not None:
+            body = Block([body, Expression(increment)])
+        if condition is None:
+            condition = Literal(True)
+        body = While(condition, body)
+
+        if initializer is not None:
+            body = Block([initializer, body])
+
+        return body
+
+    def if_statement(self) -> If:
+        self.consume(TokenType.LEFT_PAREN, "Expect '(' after if.")
+        condition = self.expression()
+        self.consume(TokenType.RIGHT_PAREN, "Expect ')' after if condition.")
+
+        then_branch = self.statement()
+        else_branch = None
+
+        if self.match(TokenType.ELSE):
+            else_branch = self.statement()
+
+        return If(condition, then_branch, else_branch)
+
+    def print_statement(self) -> Print:
         value = self.expression()
         self.consume(TokenType.SEMICOLON, "Expect ';' after value.")
         return Print(value)
 
-    def var_declaration(self):
+    def var_declaration(self) -> Var:
         name = self.consume(TokenType.IDENTIFIER, "Expect variable name.")
         initializer = None
         if self.match(TokenType.EQUAL):
@@ -59,22 +112,31 @@ class Parser:
         self.consume(TokenType.SEMICOLON, "Expect ';' after variable declaration.")
         return Var(name, initializer)
 
-    def expression_statement(self) -> Stmt:
+    def while_statement(self) -> While:
+        self.consume(TokenType.LEFT_PAREN, "Expect '(' after 'while'.")
+        condition = self.expression()
+        self.consume(TokenType.RIGHT_PAREN, "Expect ')' after 'while' condition")
+        body = self.statement()
+        return While(condition, body)
+
+    def expression_statement(self) -> Expression:
         value = self.expression()
         self.consume(TokenType.SEMICOLON, "Expect ';' after expression.")
         return Expression(value)
 
     def block(self) -> list[Stmt]:
-        statements = list()
+        statements: list[Stmt] = []
 
         while not self.check(TokenType.RIGHT_BRACE) and not self.is_at_end():
-            statements.append(self.declaration())
+            statement = self.declaration()
+            if statement is not None:
+                statements.append(statement)
 
         self.consume(TokenType.RIGHT_BRACE, "Expect '}' after block.")
         return statements
 
     def assignment(self) -> Expr:
-        expr = self.equality()
+        expr = self.op_or()
 
         if self.match(TokenType.EQUAL):
             equals = self.previous()
@@ -85,6 +147,26 @@ class Parser:
                 return Assign(name, value)
 
             self.error(equals, "Invalid assignment target.")
+        return expr
+
+    def op_or(self) -> Expr:
+        expr = self.op_and()
+
+        while self.match(TokenType.OR):
+            operator = self.previous()
+            right = self.op_and()
+            expr = Logical(expr, operator, right)
+
+        return expr
+
+    def op_and(self) -> Expr:
+        expr = self.equality()
+
+        while self.match(TokenType.AND):
+            operator = self.previous()
+            right = self.equality()
+            expr = Logical(expr, operator, right)
+
         return expr
 
     def equality(self) -> Expr:
@@ -169,7 +251,7 @@ class Parser:
 
         raise self.error(self.peek(), "Expected expression.")
 
-    def match(self, *types: TokenType):
+    def match(self, *types: TokenType) -> bool:
         for token_type in types:
             if self.check(token_type):
                 self.advance()

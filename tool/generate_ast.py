@@ -30,6 +30,7 @@ def main() -> None:
             "Binary   : Expr left, Token operator, Expr right",
             "Grouping : Expr expression",
             "Literal  : Object value",
+            "Logical  : Expr left, Token operator, Expr right",
             "Unary    : Token operator, Expr right",
             "Variable : Token name",
         ],
@@ -41,8 +42,11 @@ def main() -> None:
         [
             "Block      : list[Stmt] statements",
             "Expression : Expr expression",
+            "If         : Expr condition, Stmt then_branch," +
+                        " Stmt else_branch",
             "Print      : Expr expression",
             "Var        : Token name, Expr initializer",
+            "While      : Expr condition, Stmt body",
         ],
     )
 

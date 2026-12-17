@@ -1,9 +1,18 @@
-from .expr import Binary, Unary, Literal, Grouping, Expr, ExprVisitor
+from .expr import Assign, Binary, Expr, ExprVisitor, Grouping, Literal, Logical, Unary, Variable
 
 
 class AstPrinter(ExprVisitor[str]):
     def print(self, expr: Expr) -> str:
         return expr.accept(self)
+
+    def visit_assign_expression(self, expr: Assign) -> str:
+        return self._parenthesize(f"= {expr.name.lexeme}", expr.value)
+
+    def visit_variable_expression(self, expr: Variable) -> str:
+        return expr.name.lexeme
+
+    def visit_logical_expression(self, expr: Logical) -> str:
+        return self._parenthesize(expr.operator.lexeme, expr.left, expr.right)
 
     def visit_binary_expression(self, expr: Binary) -> str:
         return self._parenthesize(expr.operator.lexeme, expr.left, expr.right)
@@ -15,7 +24,7 @@ class AstPrinter(ExprVisitor[str]):
         return self._parenthesize("group", expr.expression)
 
     def visit_literal_expression(self, expr: Literal) -> str:
-        if expr.value == None:
+        if expr.value is None:
             return "nil"
         return str(expr.value)
 

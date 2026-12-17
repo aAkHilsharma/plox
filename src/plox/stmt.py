@@ -18,10 +18,16 @@ class StmtVisitor(ABC, Generic[R]):
     def visit_expression_statement(self, stmt: Expression) -> R: ...
 
     @abstractmethod
+    def visit_if_statement(self, stmt: If) -> R: ...
+
+    @abstractmethod
     def visit_print_statement(self, stmt: Print) -> R: ...
 
     @abstractmethod
     def visit_var_statement(self, stmt: Var) -> R: ...
+
+    @abstractmethod
+    def visit_while_statement(self, stmt: While) -> R: ...
 
 
 class Stmt(ABC):
@@ -46,6 +52,16 @@ class Expression(Stmt):
 
 
 @dataclass(frozen=True)
+class If(Stmt):
+    condition: Expr
+    then_branch: Stmt
+    else_branch: Stmt | None
+
+    def accept(self, visitor: StmtVisitor[R]) -> R:
+        return visitor.visit_if_statement(self)
+
+
+@dataclass(frozen=True)
 class Print(Stmt):
     expression: Expr
 
@@ -56,7 +72,16 @@ class Print(Stmt):
 @dataclass(frozen=True)
 class Var(Stmt):
     name: Token
-    initializer: Expr
+    initializer: Expr | None
 
     def accept(self, visitor: StmtVisitor[R]) -> R:
         return visitor.visit_var_statement(self)
+
+
+@dataclass(frozen=True)
+class While(Stmt):
+    condition: Expr
+    body: Stmt
+
+    def accept(self, visitor: StmtVisitor[R]) -> R:
+        return visitor.visit_while_statement(self)

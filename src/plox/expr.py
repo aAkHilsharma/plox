@@ -23,6 +23,9 @@ class ExprVisitor(ABC, Generic[R]):
     def visit_literal_expression(self, expr: Literal) -> R: ...
 
     @abstractmethod
+    def visit_logical_expression(self, expr: Logical) -> R: ...
+
+    @abstractmethod
     def visit_unary_expression(self, expr: Unary) -> R: ...
 
     @abstractmethod
@@ -67,6 +70,16 @@ class Literal(Expr):
 
     def accept(self, visitor: ExprVisitor[R]) -> R:
         return visitor.visit_literal_expression(self)
+
+
+@dataclass(frozen=True)
+class Logical(Expr):
+    left: Expr
+    operator: Token
+    right: Expr
+
+    def accept(self, visitor: ExprVisitor[R]) -> R:
+        return visitor.visit_logical_expression(self)
 
 
 @dataclass(frozen=True)
